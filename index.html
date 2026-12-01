@@ -112,10 +112,35 @@
     .error { color: #b91c1c; font-size: 0.9rem; margin: -4px 0 14px; }
     .status.error { margin: 0; }
     .hidden { display: none; }
+        .banner {
+      background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
+      border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; margin-bottom: 16px;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    select {
+      width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 1rem; margin-bottom: 16px; background: #fff;
+    }
+    .hint { color: #64748b; font-size: 0.8rem; margin: -8px 0 16px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .userlist { display: grid; gap: 10px; margin-top: 20px; }
+    .user {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+    }
+    .user .name { font-weight: 600; }
+    .badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 999px; background: #e0e7ff; color: #3730a3; margin-left: 6px;
+    }
+    .badge.off { background: #fee2e2; color: #991b1b; }
+    .ok { color: #15803d; font-size: 0.9rem; margin: -4px 0 14px; }
+    button.danger { border-color: #fca5a5; color: #b91c1c; }
+    button.danger:hover { border-color: #b91c1c; color: #b91c1c; }
   </style>
 </head>
 <body>
-  <div class="wrap">
+   <div class="wrap">
     <!-- Login -->
     <div id="loginView">
       <h1>Alfa Links</h1>
@@ -134,37 +159,102 @@
     <div id="linksView" class="hidden">
       <div class="topbar">
         <h1>Alfa Links</h1>
-        <button class="ghost" id="logoutBtn">Sign out</button>
+        <div class="actions">
+          <button class="ghost hidden" id="manageBtn">Manage users</button>
+          <button class="ghost" id="logoutBtn">Sign out</button>
+        </div>
+      </div>
+      <div class="banner hidden" id="banner1">
+        The default admin password is still in use. Open Manage users and set a new password for "admin".
       </div>
       <div id="status" class="status">Loading links...</div>
       <div id="links" class="links"></div>
     </div>
-  </div>
 
-  <script>
-    // Paste the Alfa Web App URL (ends with /exec)
-    const API_URL = "https://script.google.com/macros/s/AKfycbyQmej2JJ72Y3HHZ0ukZg78UkhSG3ERlgboHlOy7EK6G61KfLxLg_0DuW8aASBpi4QZ/exec";
+    <!-- Admin -->
+    <div id="adminView" class="hidden">
+      <div class="topbar">
+        <h1>Manage users</h1>
+        <div class="actions">
+          <button class="ghost" id="backBtn">Back to links</button>
+          <button class="ghost" id="logoutBtn2">Sign out</button>
+        </div>
+      </div>
+      <div class="banner hidden" id="banner2">
+        The default admin password is still in use. Enter "admin" below with a new password and press Save.
+      </div>
+      <form class="panel" id="userForm">
+        <div class="row2">
+          <div>
+            <label for="nu">Username</label>
+            <input id="nu" required />
+          </div>
+          <div>
+            <label for="np">Password</label>
+            <input id="np" type="text" autocomplete="off" />
+          </div>
+        </div>
+        <label for="nr">Role</label>
+        <select id="nr">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <div class="hint">Existing username: saves the new password and role. Leave password empty to keep the current one.</div>
+        <div id="userMsg" class="hidden"></div>
+        <button class="primary" id="userBtn" type="submit">Save user</button>
+      </form>
+      <div id="userList" class="userlist"></div>
+    </div>
+  </div>
+    <script>
+    // Paste the Apps Script Web App URL (ends with /exec)
+    const API_URL = "https://script.google.com/macros/s/AKfycbxuXVA-1aYpyXQCRreNotXB4ODWd8R8XdgBvi2u60ln5CSmH_UHQKQgfAbZ4PgnXqI/exec";
     const TOKEN_KEY = "links_token";
+    const ROLE_KEY = "links_role";
+    const DEFPW_KEY = "links_defpw";
 
     const $ = (id) => document.getElementById(id);
+    const VIEWS = ["loginView", "linksView", "adminView"];
 
     async function api(payload) {
       // No custom headers, so the browser doesn't send a CORS preflight
+      payload.token = payload.token || sessionStorage.getItem(TOKEN_KEY);
       const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
       return res.json();
     }
 
+    function show(view) {
+      VIEWS.forEach((v) => $(v).classList.toggle("hidden", v !== view));
+    }
+
+    function setBanner(on) {
+      sessionStorage.setItem(DEFPW_KEY, on ? "1" : "");
+      $("banner1").classList.toggle("hidden", !on);
+      $("banner2").classList.toggle("hidden", !on);
+    }
+
+    function clearSession() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(ROLE_KEY);
+      sessionStorage.removeItem(DEFPW_KEY);
+    }
+
     function showLogin(message) {
-      $("linksView").classList.add("hidden");
-      $("loginView").classList.remove("hidden");
+      show("loginView");
       const err = $("loginError");
       err.textContent = message || "";
       err.classList.toggle("hidden", !message);
     }
 
+    function expired() {
+      clearSession();
+      showLogin("Session expired. Please sign in again.");
+    }
+
     function showLinks() {
-      $("loginView").classList.add("hidden");
-      $("linksView").classList.remove("hidden");
+      show("linksView");
+      $("manageBtn").classList.toggle("hidden", sessionStorage.getItem(ROLE_KEY) !== "admin");
+      setBanner(sessionStorage.getItem(DEFPW_KEY) === "1");
       loadLinks();
     }
 
@@ -176,20 +266,15 @@
       linksEl.innerHTML = "";
 
       try {
-        const data = await api({ action: "links", token: sessionStorage.getItem(TOKEN_KEY) });
+        const data = await api({ action: "links" });
         if (!data.ok) {
-          if (data.expired) {
-            sessionStorage.removeItem(TOKEN_KEY);
-            showLogin("Session expired. Please sign in again.");
-            return;
-          }
+          if (data.expired) return expired();
           throw new Error(data.error);
         }
         if (data.links.length === 0) {
           statusEl.textContent = "No active links found.";
           return;
         }
-
         statusEl.classList.add("hidden");
         data.links.forEach((item) => {
           const a = document.createElement("a");
@@ -207,6 +292,115 @@
       }
     }
 
+    /* ---------- Admin ---------- */
+    function userMsg(text, isError) {
+      const el = $("userMsg");
+      el.textContent = text || "";
+      el.className = text ? (isError ? "error" : "ok") : "hidden";
+    }
+
+    async function showAdmin() {
+      show("adminView");
+      userMsg("");
+      await loadUsers();
+    }
+
+    async function loadUsers() {
+      const list = $("userList");
+      list.innerHTML = '<div class="status">Loading users...</div>';
+      try {
+        const data = await api({ action: "listUsers" });
+        if (!data.ok) {
+          if (data.expired) return expired();
+          throw new Error(data.error);
+        }
+        setBanner(data.defaultPw);
+        list.innerHTML = "";
+        data.users.forEach((u) => {
+          const row = document.createElement("div");
+          row.className = "user";
+
+          const left = document.createElement("div");
+          const name = document.createElement("span");
+          name.className = "name";
+          name.textContent = u.username;
+          left.appendChild(name);
+          const role = document.createElement("span");
+          role.className = "badge";
+          role.textContent = u.role;
+          left.appendChild(role);
+          if (!u.active) {
+            const off = document.createElement("span");
+            off.className = "badge off";
+            off.textContent = "disabled";
+            left.appendChild(off);
+          }
+          row.appendChild(left);
+
+          if (u.username !== data.me) {
+            const acts = document.createElement("div");
+            acts.className = "actions";
+
+            const toggle = document.createElement("button");
+            toggle.className = "ghost";
+            toggle.textContent = u.active ? "Disable" : "Enable";
+            toggle.onclick = async () => {
+              const r = await api({ action: "setActive", username: u.username, active: !u.active });
+              if (r.expired) return expired();
+              if (!r.ok) userMsg(r.error, true);
+              loadUsers();
+            };
+            acts.appendChild(toggle);
+
+            const del = document.createElement("button");
+            del.className = "ghost danger";
+            del.textContent = "Delete";
+            del.onclick = async () => {
+              if (!confirm('Delete user "' + u.username + '"?')) return;
+              const r = await api({ action: "deleteUser", username: u.username });
+              if (r.expired) return expired();
+              if (!r.ok) userMsg(r.error, true);
+              loadUsers();
+            };
+            acts.appendChild(del);
+            row.appendChild(acts);
+          }
+          list.appendChild(row);
+        });
+      } catch (err) {
+        list.innerHTML = "";
+        userMsg("Could not load users (" + err.message + ").", true);
+      }
+    }
+
+    $("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("userBtn");
+      btn.disabled = true;
+      try {
+        const r = await api({
+          action: "saveUser",
+          username: $("nu").value,
+          password: $("np").value,
+          role: $("nr").value,
+        });
+        if (r.expired) return expired();
+        if (r.ok) {
+          userMsg(r.message, false);
+          $("nu").value = "";
+          $("np").value = "";
+          $("nr").value = "user";
+          loadUsers();
+        } else {
+          userMsg(r.error, true);
+        }
+      } catch (err) {
+        userMsg("Could not reach the server. Try again.", true);
+      }
+      btn.disabled = false;
+    });
+
+    /* ---------- Login / logout ---------- */
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("loginBtn");
@@ -215,11 +409,14 @@
       try {
         const data = await api({
           action: "login",
+          token: "none",
           username: $("username").value,
           password: $("password").value,
         });
         if (data.ok) {
           sessionStorage.setItem(TOKEN_KEY, data.token);
+          sessionStorage.setItem(ROLE_KEY, data.role);
+          sessionStorage.setItem(DEFPW_KEY, data.defaultPw ? "1" : "");
           $("password").value = "";
           showLinks();
         } else {
@@ -232,12 +429,17 @@
       btn.textContent = "Sign in";
     });
 
-    $("logoutBtn").addEventListener("click", async () => {
+    async function logout() {
       const token = sessionStorage.getItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
+      clearSession();
       showLogin("");
       if (token) api({ action: "logout", token }).catch(() => {});
-    });
+    }
+
+    $("logoutBtn").addEventListener("click", logout);
+    $("logoutBtn2").addEventListener("click", logout);
+    $("manageBtn").addEventListener("click", showAdmin);
+    $("backBtn").addEventListener("click", showLinks);
 
     // Resume session if still valid
     if (sessionStorage.getItem(TOKEN_KEY)) showLinks(); else showLogin("");
