@@ -3,176 +3,244 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apps Script Links</title>
+  <title>Alfa Links</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 640px;
-      margin: 48px auto;
-      padding: 0 20px;
-      background: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 50%, #eef2ff 100%);
       color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 56px 20px;
     }
-    h1 {
-      margin-bottom: 6px;
+    .wrap { width: 100%; max-width: 520px; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+    .subtitle { color: #64748b; margin: 0 0 28px; }
+
+    .panel {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
     }
-    p.subtitle {
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+    button.primary {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    button.primary:hover { background: #1d4ed8; }
+    button.primary:disabled { opacity: .6; cursor: wait; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .topbar h1 { margin: 0; }
+    button.ghost {
+      background: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
       color: #475569;
-      margin-top: 0;
+      cursor: pointer;
+      font-size: 0.85rem;
     }
-    .links {
-      display: grid;
-      gap: 12px;
-      margin-top: 24px;
-    }
-    a.card {
+    button.ghost:hover { border-color: #2563eb; color: #2563eb; }
+
+    .links { display: grid; gap: 12px; }
+    a.btn {
+      position: relative;
       display: block;
       padding: 16px 18px;
-      background: #ffffff;
+      background: #fff;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      border-radius: 12px;
       text-decoration: none;
-      color: inherit;
+      color: #0f172a;
       font-weight: 600;
+      transition: transform .12s, border-color .12s, box-shadow .12s;
     }
-    a.card:hover {
+    a.btn:hover {
       border-color: #2563eb;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, .12);
     }
-    span.sub {
-      display: block;
-      font-size: 0.85rem;
+    /* URL only appears on hover */
+    a.btn::after {
+      content: attr(data-url);
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: calc(100% + 8px);
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.75rem;
       font-weight: 400;
-      color: #64748b;
-      margin-top: 4px;
-      word-break: break-all;
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s;
+      z-index: 10;
     }
-    .status {
-      color: #64748b;
-      font-size: 0.95rem;
-      margin-top: 20px;
-    }
-    .error {
-      color: #b91c1c;
-    }
+    a.btn:hover::after { opacity: 1; }
+
+    .status { color: #64748b; font-size: 0.95rem; text-align: center; }
+    .error { color: #b91c1c; font-size: 0.9rem; margin: -4px 0 14px; }
+    .status.error { margin: 0; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h1>Apps Script Links</h1>
-  <p class="subtitle">Loaded live from your Google Sheet.</p>
+  <div class="wrap">
+    <!-- Login -->
+    <div id="loginView">
+      <h1>Alfa Links</h1>
+      <p class="subtitle">Sign in to continue.</p>
+      <form class="panel" id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" required />
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <div id="loginError" class="error hidden"></div>
+        <button class="primary" id="loginBtn" type="submit">Sign in</button>
+      </form>
+    </div>
 
-  <div id="status" class="status">Loading links...</div>
-  <div id="links" class="links"></div>
+    <!-- Links -->
+    <div id="linksView" class="hidden">
+      <div class="topbar">
+        <h1>Alfa Links</h1>
+        <button class="ghost" id="logoutBtn">Sign out</button>
+      </div>
+      <div id="status" class="status">Loading links...</div>
+      <div id="links" class="links"></div>
+    </div>
+  </div>
 
   <script>
-    // Replace with your Google Sheet "Publish to web" CSV link
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQf8T2AkocTtgQVbHcUj3cPr7h3RQEaSxKqeFOhVCyGN46XCyV-v_zOlXm9BKlaIfpLmdw6ewyf8kRF/pub?output=csv";
+    // Paste the Alfa Web App URL (ends with /exec)
+    const API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+    const TOKEN_KEY = "links_token";
 
-    // Splits a CSV line while respecting quoted values
-    function splitCsvLine(line) {
-      const cells = [];
-      let current = "";
-      let inQuotes = false;
+    const $ = (id) => document.getElementById(id);
 
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === "," && !inQuotes) {
-          cells.push(current.trim());
-          current = "";
-        } else {
-          current += ch;
-        }
-      }
-      cells.push(current.trim());
-      return cells;
+    async function api(payload) {
+      // No custom headers, so the browser doesn't send a CORS preflight
+      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      return res.json();
     }
 
-    function parseLinks(csvText) {
-      const lines = csvText
-        .trim()
-        .split(/\r?\n/)
-        .filter((line) => line.trim().length > 0);
+    function showLogin(message) {
+      $("linksView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      const err = $("loginError");
+      err.textContent = message || "";
+      err.classList.toggle("hidden", !message);
+    }
 
-      if (lines.length < 2) return [];
-
-      const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
-      const slugIdx = headers.indexOf("slug");
-      const urlIdx = headers.indexOf("target_url");
-      const titleIdx = headers.indexOf("title");
-      const activeIdx = headers.indexOf("active");
-
-      return lines
-        .slice(1)
-        .map((line) => {
-          const cols = splitCsvLine(line);
-          const slug = slugIdx >= 0 ? cols[slugIdx] : "";
-          const url = urlIdx >= 0 ? cols[urlIdx] : cols[1] || "";
-          const title = titleIdx >= 0 && cols[titleIdx] ? cols[titleIdx] : slug || "Open Web App";
-          const activeRaw = activeIdx >= 0 ? cols[activeIdx].toUpperCase() : "TRUE";
-          const isActive = activeRaw === "" || activeRaw === "TRUE" || activeRaw === "YES" || activeRaw === "1";
-
-          return { title, url, isActive };
-        })
-        .filter((item) => item.isActive && /^https?:\/\//i.test(item.url));
+    function showLinks() {
+      $("loginView").classList.add("hidden");
+      $("linksView").classList.remove("hidden");
+      loadLinks();
     }
 
     async function loadLinks() {
-      const statusEl = document.getElementById("status");
-      const linksEl = document.getElementById("links");
-
-      if (SHEET_CSV_URL.includes("YOUR_PUBLISHED_ID")) {
-        statusEl.textContent = "Set SHEET_CSV_URL in index.html to your published Google Sheet CSV URL.";
-        statusEl.classList.add("error");
-        return;
-      }
+      const statusEl = $("status");
+      const linksEl = $("links");
+      statusEl.textContent = "Loading links...";
+      statusEl.classList.remove("error", "hidden");
+      linksEl.innerHTML = "";
 
       try {
-        const response = await fetch(`${SHEET_CSV_URL}&_t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+        const data = await api({ action: "links", token: sessionStorage.getItem(TOKEN_KEY) });
+        if (!data.ok) {
+          if (data.expired) {
+            sessionStorage.removeItem(TOKEN_KEY);
+            showLogin("Session expired. Please sign in again.");
+            return;
+          }
+          throw new Error(data.error);
         }
-
-        const csvText = await response.text();
-        const items = parseLinks(csvText);
-
-        statusEl.remove();
-
-        if (items.length === 0) {
-          linksEl.innerHTML = '<div class="status">No active links found in the sheet.</div>';
+        if (data.links.length === 0) {
+          statusEl.textContent = "No active links found.";
           return;
         }
 
-        items.forEach((item) => {
+        statusEl.classList.add("hidden");
+        data.links.forEach((item) => {
           const a = document.createElement("a");
-          a.className = "card";
+          a.className = "btn";
           a.href = item.url;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-
-          const titleSpan = document.createElement("span");
-          titleSpan.textContent = item.title;
-
-          const subSpan = document.createElement("span");
-          subSpan.className = "sub";
-          subSpan.textContent = item.url;
-
-          a.appendChild(titleSpan);
-          a.appendChild(subSpan);
+          a.dataset.url = item.url;   // shown only on hover
+          a.textContent = item.title; // only the name is visible
           linksEl.appendChild(a);
         });
       } catch (err) {
-        statusEl.textContent = `Could not load links from Google Sheet (${err.message}). Check that the sheet is published to web as CSV.`;
+        statusEl.textContent = "Could not load links (" + err.message + ").";
         statusEl.classList.add("error");
       }
     }
 
-    loadLinks();
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("loginBtn");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+      try {
+        const data = await api({
+          action: "login",
+          username: $("username").value,
+          password: $("password").value,
+        });
+        if (data.ok) {
+          sessionStorage.setItem(TOKEN_KEY, data.token);
+          $("password").value = "";
+          showLinks();
+        } else {
+          showLogin(data.error);
+        }
+      } catch (err) {
+        showLogin("Could not reach the server. Try again.");
+      }
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      showLogin("");
+      if (token) api({ action: "logout", token }).catch(() => {});
+    });
+
+    // Resume session if still valid
+    if (sessionStorage.getItem(TOKEN_KEY)) showLinks(); else showLogin("");
   </script>
 </body>
 </html>
